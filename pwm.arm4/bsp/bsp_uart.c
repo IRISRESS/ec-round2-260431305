@@ -1,5 +1,6 @@
 #include "bsp_uart.h"
 #include "stm32f1xx_hal.h"
+#include "stm32f1xx_hal_def.h"
 extern UART_HandleTypeDef huart1;
 
 /**
@@ -8,7 +9,7 @@ extern UART_HandleTypeDef huart1;
 int __io_putchar(int ch)
 {
     uint8_t c = (uint8_t)ch;
-    HAL_UART_Transmit(&huart1, &c, 1, 0xFFFFU);
+    HAL_UART_Transmit(&huart1, &c, 1, HAL_MAX_DELAY);
     return ch;
 }
 

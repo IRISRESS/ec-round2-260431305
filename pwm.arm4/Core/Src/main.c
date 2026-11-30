@@ -19,12 +19,16 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "i2c.h"
+#include "stm32f1xx_hal.h"
 #include "stm32f1xx_hal_tim.h"
 #include "tim.h"
 #include "usart.h"
 #include "usb_device.h"
 #include "gpio.h"
 #include "bsp_uart.h"
+#include<stdio.h>
+#include"bsp_servo.h"
+#include"bsp_uart.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -66,7 +70,6 @@ void board_self_check(void)
 uint32_t reset_flag = RCC->CSR;
 __HAL_RCC_CLEAR_RESET_FLAGS();
 printf("///board_self_check//\r\n");
-printf("project name: ec-round-260431305王熙玉\r\n");
 printf("sysclok:%ld MHz\r\n",HAL_RCC_GetSysClockFreq()/1000000);
 if(reset_flag & RCC_CSR_PINRSTF)
 printf("reset reason: pin reset\r\n");
@@ -78,8 +81,35 @@ else
 printf("reset source: other\r\n");
 printf("============================\r\n");
 }
-/* USER CODE END 0 */
 
+void Test_Servo_Range(SERVO_ID id,const char *name)
+{
+  printf("\r\n==test%s==\r\n",name);
+  BSP_Servo_SetPulse(id,1500);
+  printf("return1500us\r\n");
+  HAL_Delay(500);
+  printf("check the min");
+  for(uint16_t p=1500;p>=500;p-=50)
+  {
+    BSP_Servo_SetPulse(id,p);
+    printf("pilse:%dus\r\n",p);
+    HAL_Delay(500);
+  }
+  printf("\r\n==test%s==\r\n",name);
+  BSP_Servo_SetPulse(id,1500);
+  printf("return1500us\r\n");
+  HAL_Delay(500);
+  printf("check the max");
+  for(uint16_t p=1500;p<=2500;p+=50)
+  {
+    BSP_Servo_SetPulse(id,p);
+    printf("pilse:%dus\r\n",p);
+    HAL_Delay(500);
+  }
+  BSP_Servo_SetPulse(id, 1500);
+  printf("测试完成");
+}
+/* USER CODE END 0 */
 /**
   * @brief  The application entry point.
   * @retval int
@@ -114,6 +144,7 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   MX_USB_DEVICE_Init();
+  BSP_Servo_InitAll();
   /* USER CODE BEGIN 2 */
 board_self_check();
 HAL_TIM_Base_Start_IT(&htim2);
@@ -124,6 +155,10 @@ uint8_t key_last=1;
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  Test_Servo_Range(SERVO_CH1, "SERVO_CH1");
+   Test_Servo_Range(SERVO_CH2, "SERVO_CH2") ;
+   Test_Servo_Range(SERVO_CH3, "SERVO_CH3") ;
+   Test_Servo_Range(SERVO_CH4, "SERVO_CH4");
   while (1)
   {
     if(flag_1ms!=0)
@@ -132,7 +167,7 @@ uint8_t key_last=1;
       tick_ms++;
     if((tick_ms%1000U)==0U) 
   {
-    HAL_GPIO_TogglePin(GPIOA,GPIO_PIN_3，);
+    HAL_GPIO_TogglePin(GPIOA,GPIO_PIN_3);
     uint8_t key_now=HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0);
     if(key_last==1&&key_now==0)
     {
@@ -141,6 +176,12 @@ uint8_t key_last=1;
     key_last=key_now;
   } 
 }
+
+BSP_Servo_SetPulse(SERVO_CH1, 1500);
+BSP_Servo_SetPulse(SERVO_CH2, 1500);
+BSP_Servo_SetPulse(SERVO_CH3, 1500);
+BSP_Servo_SetPulse(SERVO_CH4, 1500);
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
