@@ -40,6 +40,7 @@ add_subdirectory(cmake/stm32cubemx)
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
+    
 )
 
 # Add sources to executable
@@ -47,17 +48,25 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     bsp/bsp_uart.c
     bsp/bsp_servo.c
+    bsp/bsp_traj.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
- bsp
+    Core/Inc
+    Drivers/STM32F1xx_HAL_Driver/Inc
+    Drivers/CMSIS/Device/ST/STM32F1xx/Include
+    Drivers/CMSIS/Include
+    bsp
+
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    USE_HAL_DRIVER
+    STM32F103xB
 )
 
 # Remove wrong libob.a library dependency when using cpp files
