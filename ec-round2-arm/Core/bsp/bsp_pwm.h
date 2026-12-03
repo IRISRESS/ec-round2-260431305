@@ -2,6 +2,7 @@
 #define BSP_PWM_H
 
 #include <stdint.h>
+#include "bsp_servo.h"
 
 /* ==================== 可调参数（集中在宏里，不散落） ==================== */
 /* TIM3 时基：72MHz/(71+1)=1MHz -> 1tick = 1us */
@@ -18,24 +19,17 @@
 #define ANGLE_MIN_DEG          0.0f
 #define ANGLE_MAX_DEG          180.0f
 
-/* 4 个关节编号 */
-typedef enum {
-    JOINT_BASE   = 0,   /* 底座旋转 TIM3_CH1 */
-    JOINT_SHOULDER,     /* 肩       TIM3_CH2 */
-    JOINT_ELBOW,        /* 肘       TIM3_CH3 */
-    JOINT_GRIPPER,      /* 夹爪     TIM3_CH4 */
-    JOINT_COUNT
-} joint_id_t;
+
 
 /* ==================== 接口 ==================== */
 void    BSP_PWM_Init(void);
 void    BSP_PWM_Start(void);
 void    BSP_PWM_SetPulseUs(uint8_t ch, uint16_t pulse_us);   /* ch: 0~3 */
 void    BSP_PWM_SetAngle(uint8_t ch, float angle_deg);
-uint16_t BSP_PWM_AngleToPulse(float angle_deg);
+uint16_t BSP_PWM_AngleToPulse(uint8_t ch,float angle_deg);
 float    BSP_PWM_PulseToAngle(uint16_t pulse_us);
 /* 机械臂整体控制 */
 void    BSP_PWM_SetAllAngles(const float angles[JOINT_COUNT]);
 void    BSP_PWM_GetAllAngles(float angles[JOINT_COUNT]);
-
+void  BSP_PWM_PulseTest_Demo(void);
 #endif /* BSP_PWM_H */

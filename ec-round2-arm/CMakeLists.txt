@@ -51,6 +51,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/bsp/bsp_pwm.c
     Core/bsp/bsp_traj.c
     Core/bsp/bsp_selfcheck.c
+    Core/bsp/protocol.c
 )
 
 # Add include paths

@@ -18,16 +18,17 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "stm32f1xx_hal_uart.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "stm32f1xx_hal_gpio.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+#include "bsp_uart.h"
 #include "bsp_pwm.h"
 #include "bsp_traj.h"
 #include "bsp_selfcheck.h"
-/* Private includes ----------------------------------------------------------*/
-/* USER CODE BEGIN Includes */
-
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -48,6 +49,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+uint8_t s_rx_byte;   /* 串口接收中断的单字节缓冲 */
+static float s_angle_deg[JOINT_COUNT] = {90.0f, 90.0f, 90.0f, 90.0f};   /* 每轴实际角度缓存（用于 Get） */
 
 /* USER CODE END PV */
 
@@ -96,24 +99,41 @@ int main(void)
   MX_TIM4_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  HAL_TIM_Base_Start(&htim2);  /* 启动 1ms 定时器 */
+  HAL_TIM_Base_Start_IT(&htim4);  /* 启动 4ms 定时器中断 */
+BSP_UART_Init();       /* 初始化串口接收 */
 App_SelfTest_Init();   /* 初始化自检模块，LED/按键/打印 */
 BSP_PWM_Init();        /* 初始化 PWM 输出 */
 BSP_Traj_Init();       /* 初始化轨迹规划器 */
 float mid[4] = {90.0f, 90.0f, 90.0f, 90.0f};   /* 初始位置：各轴中位 */
 BSP_PWM_SetAllAngles(mid);  /* 机械臂回到中位 */
-/* USER CODE END 2 */
+
+
+    
+    App_SelfTest_Loop();      /* 主循环里调用，处理按键/打印 */
+
+BSP_PWM_PulseTest_Demo();
+HAL_UART_Receive_IT(&huart1, &s_rx_byte, 1);
+  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   uint32_t last_tick=0;
   while (1)
   {
+
     uint32_t now = HAL_GetTick();
     if (now - last_tick >= 1U) {
         last_tick = now;
         App_SelfTest_Task1ms();
     }
-App_SelfTest_Loop();      /* 主循环里调用，处理按键/打印 */
+    BSP_UART_ReadByte(&s_rx_byte);  /* 轮询取出接收的字节，喂给解析器 */
+    uint8_t b;
+while (BSP_UART_ReadByte(&b) == 0) {
+    HAL_UART_Transmit(&huart1, &b, 1, 100);   // 收到啥回显啥
+}
+//BSP_UART_Poll();          /* 主循环里调用，处理串口接收 */
+//App_SelfTest_Loop();      /* 主循环里调用，处理按键/打印 */
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -139,7 +159,7 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL6;
+  RCC_OscInitStruct.PLL.PLLMUL = RCC_PLL_MUL9;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
     Error_Handler();
@@ -154,7 +174,7 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
   {
     Error_Handler();
   }
@@ -173,11 +193,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     if (htim->Instance == TIM4)   /* 你在 CubeMX 里配的 4ms 定时器 */
     {
         BSP_Traj_Task4ms();
-        App_SelfTest_Task1ms();   /* 注意：若一个定时器 4ms，则每 4 次才调一次 1ms 任务，要改 */
+        
     }
 }
-/* USER CODE END 4 */
 
+/* USER CODE END 4 */
 
 /**
   * @brief  This function is executed in case of error occurrence.
